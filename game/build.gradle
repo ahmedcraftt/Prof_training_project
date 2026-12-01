@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+
+    id "io.github.0ffz.github-packages" version "1.2.1"
+}
+
+dependencies {
+    api libs.jmeCore
+    runtimeOnly libs.jmeJogg
+    runtimeOnly libs.jmePlugins
+
+    api libs.jmeEffects
+    api libs.jmeTerrain
+
+    api libs.log4j.core
+    api libs.log4j.api
+
+    implementation libs.kotlinx.serialization.json
+}

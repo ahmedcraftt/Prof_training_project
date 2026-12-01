@@ -1,0 +1,150 @@
+{
+  "start": "alarm_1",
+  "nodes": {
+    "alarm_1": {
+      "type": "choice",
+      "title": "07:59 AM — ALARM",
+      "text": "Your phone screams a default marimba tone. Final project discussion day.",
+      "bg": "#141726",
+      "choices": [
+        { "label": "Wake up", "goto": "wake_bedroom" },
+        { "label": "Snooze (10s)", "goto": "snooze_1" },
+        { "label": "Ignore", "goto": "ending_slept_in" }
+      ]
+    },
+    "snooze_1": {
+      "type": "wait",
+      "title": "SNOOZED (1/2)",
+      "text": "Ten seconds of borrowed peace...",
+      "bg": "#101320",
+      "seconds": 10.0,
+      "next": "alarm_2"
+    },
+    "alarm_2": {
+      "type": "choice",
+      "title": "08:00 AM — ALARM AGAIN",
+      "text": "The marimba returns louder.",
+      "bg": "#181528",
+      "choices": [
+        { "label": "Wake up", "goto": "wake_bedroom" },
+        { "label": "Snooze (10s)", "goto": "snooze_2" },
+        { "label": "Ignore", "goto": "ending_slept_in" }
+      ]
+    },
+    "snooze_2": {
+      "type": "wait",
+      "title": "SNOOZED (2/2 — FINAL)",
+      "text": "Final snooze burning precious minutes...",
+      "bg": "#14101E",
+      "seconds": 10.0,
+      "next": "alarm_3"
+    },
+    "alarm_3": {
+      "type": "choice",
+      "title": "08:01 AM — NO SNOOZE LEFT",
+      "text": "Snooze button disabled. Get up or accept defeat.",
+      "bg": "#21121B",
+      "choices": [
+        { "label": "Wake up", "goto": "wake_bedroom" },
+        { "label": "Ignore", "goto": "ending_slept_in" }
+      ]
+    },
+    "wake_bedroom": {
+      "type": "minigame",
+      "title": "BEDROOM — GET READY",
+      "text": "You are upright. Check your Laptop, Closet, or Notebook before heading out the Door.",
+      "bg": "#111218",
+      "minigame": "bedroom_roam"
+    },
+    "poi_laptop": {
+      "type": "choice",
+      "title": "LAPTOP — LAST-MINUTE PATCH",
+      "text": "Three NullPointerExceptions stare back at you. How do you handle the build?",
+      "bg": "#102027",
+      "choices": [
+        { "label": "Properly fix the bugs (+20% Quality, +15m, -5% Composure)", "goto": "laptop_fixed" },
+        { "label": "Wrap everything in try/catch (+5% Quality, +5m)", "goto": "laptop_hacked" },
+        { "label": "Step away from the laptop", "goto": "wake_bedroom" }
+      ]
+    },
+    "laptop_fixed": {
+      "type": "minigame",
+      "title": "BUILD GREEN",
+      "text": "Tests pass! Your code actually compiles cleanly.",
+      "minigame": "bedroom_roam"
+    },
+    "laptop_hacked": {
+      "type": "minigame",
+      "title": "IT COMPILES (BARELY)",
+      "text": "Empty catch blocks everywhere. Pray the TA doesn't look at line 42.",
+      "minigame": "bedroom_roam"
+    },
+    "poi_closet": {
+      "type": "choice",
+      "title": "CLOSET — WARDROBE CHECK",
+      "text": "You need something presentable for the project discussion.",
+      "bg": "#231A12",
+      "choices": [
+        { "label": "Ironed shirt & clean jeans (+10% Composure, +10m)", "goto": "closet_sharp" },
+        { "label": "Grab nearest hoodie (+2m, -5% Composure)", "goto": "closet_rush" },
+        { "label": "Back to room", "goto": "wake_bedroom" }
+      ]
+    },
+    "closet_sharp": {
+      "type": "minigame",
+      "title": "LOOKING SHARP",
+      "text": "You actually look like a functional human being.",
+      "minigame": "bedroom_roam"
+    },
+    "closet_rush": {
+      "type": "minigame",
+      "title": "SPEEDRUN OUTFIT",
+      "text": "Hoodie is slightly inside-out, but you saved time.",
+      "minigame": "bedroom_roam"
+    },
+    "poi_notebook": {
+      "type": "choice",
+      "title": "NOTEBOOK — UNFINISHED ASSIGNMENT",
+      "text": "Two bonus questions remain unsubmitted. Might earn goodwill with the TA.",
+      "bg": "#222012",
+      "choices": [
+        { "label": "Speed-solve the bonus sheet (+20m, -10% Composure)", "goto": "notebook_done" },
+        { "label": "Leave it for later", "goto": "wake_bedroom" }
+      ]
+    },
+    "notebook_done": {
+      "type": "minigame",
+      "title": "BONUS COMPLETE",
+      "text": "Hand cramping, brain fried, bonus sheet tucked into your bag.",
+      "minigame": "bedroom_roam"
+    },
+    "poi_door": {
+      "type": "choice",
+      "title": "FRONT DOOR — HEADING OUT",
+      "text": "Ready to step outside and catch a microbus to campus?",
+      "bg": "#122218",
+      "choices": [
+        { "label": "Leave apartment (Start Scene 2: Microbus)", "goto": "scene2_microbus" },
+        { "label": "Wait, go back inside", "goto": "wake_bedroom" }
+      ]
+    },
+    "scene2_microbus": {
+      "type": "ending",
+      "title": "SCENE 2 — THE MICROBUS STOP",
+      "text": "You step out into the street. Time to spot the right microbus and throw the right hand sign! (Scene 2 next!)",
+      "bg": "#16212B",
+      "choices": [
+        { "label": "Restart Demo", "goto": "alarm_1" }
+      ]
+    },
+    "ending_slept_in": {
+      "type": "ending",
+      "title": "ENDING: SLEPT IN",
+      "text": "You ignored the alarm and missed the final project discussion.",
+      "bg": "#241114",
+      "choices": [
+        { "label": "Try morning again", "goto": "alarm_1" }
+      ]
+    }
+  }
+}

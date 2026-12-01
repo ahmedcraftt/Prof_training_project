@@ -1,0 +1,31 @@
+
+plugins {
+    id 'application'
+    id "de.undercouch.download" version "5.1.0"
+    id "io.github.0ffz.github-packages" version "1.2.1"
+    id 'org.jetbrains.kotlin.jvm' version '2.3.10'
+}
+
+group = 'amm.cssurvival'
+version = '1.0.0'
+mainClassName = 'amm.cssurvival.desktopmodule.DesktopLauncher'
+
+String dependenciesString = ""
+
+application {
+    if (System.getProperty("os.name").toLowerCase().contains("mac")) {
+        applicationDefaultJvmArgs = ['-XstartOnFirstThread']
+    }
+}
+
+dependencies {
+    implementation project(path: ':game')
+    implementation libs.jmeDesktop
+    implementation libs.jmeLwjgl3
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
+}
+
+
+kotlin {
+    jvmToolchain(17)
+}
