@@ -13,7 +13,14 @@ enum class NodeType {
 }
 
 @Serializable
-data class Choice(val label: String, val goto: String)
+data class Choice(
+    val label: String,
+    val goto: String = "",             // next node (leave empty when using `launch`)
+    val launch: String? = null,        // id of a minigame to start instead of going to a node
+    val minutes: Int = 0,              // effects applied to PlayerStats when picked
+    val composure: Int = 0,
+    val quality: Int = 0
+)
 
 @Serializable
 data class StoryNode(

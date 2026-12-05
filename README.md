@@ -1,4 +1,66 @@
-# cssurvival
+# مشروع Last Lecture
+
+A CS student's exam-day morning in Alexandria, made with jMonkeyEngine (Java + Kotlin).
+Author: Abdelrahman Samy - https://abdelrahmansamy.com
+
+Flow: start screen -> alarm -> bedroom -> microbus stop (3D minigame) -> microbus ride through the city -> campus.
+
+## Controls
+
+- Start screen: mouse, or Up/Down + Enter. Esc quits.
+- Bedroom: WASD / arrows to walk, Shift to run, Space to jump, mouse to look, Tab to free the cursor,
+  E or click to use the laptop / closet / notebook / door (keys 1-4 are shortcuts).
+- Microbus stop: 1-4 make a hand sign, Y / N answer the driver.
+- Microbus ride: F fast-forward, V switch camera (chase / front seat), Enter skips the ride.
+
+## The city: OpenStreetMap -> game (module `:mapgen`)
+
+The ride uses a city generated from OpenStreetMap data. The repo ships a SYNTHETIC sample area
+(tools/osm/sample_synthetic.osm) so everything runs out of the box. To use real Alexandria streets:
+
+1. Go to https://overpass-turbo.eu, zoom to the area (e.g. Sidi Gaber -> Abu Qir; export long
+   corridors in a few overlapping pieces), and run:
+
+       [out:xml][timeout:180];
+       (
+         way["highway"]({{bbox}});
+         way["building"]({{bbox}});
+         node["name"]({{bbox}});
+       );
+       (._;>;);
+       out body;
+
+2. Export -> "raw OSM data", save as tools/osm/<something>.osm
+3. Edit mapgen/config/alex.properties: set `osm=`, keep `origin=` fixed once chosen, and set the two
+   places the ride uses (`place.home`, `place.campus`) either as `lat,lon` or `name:<part of an OSM name>`.
+4. Run `./gradlew :mapgen:run`
+
+It writes game/src/main/resources/Scenes/alex/ (city.json, roads.json, tile_X_Z.j3o) and
+Textures/City/. The game streams tiles around the bus, routes with A* over roads.json (one-way streets
+respected, driving on the right), and adds simple traffic. If the city files are missing, the ride is
+skipped.
+
+Map data (c) OpenStreetMap contributors, ODbL: keep the credit (it is shown during the ride).
+
+## Start screen art
+
+Interface/Title/ is drawn by tools/title/make_title_assets.py with the Bangers font (OFL):
+
+    python3 tools/title/make_title_assets.py <Bangers .ttf/.woff> <logo.png>
+
+The start screen draws only the logo and the START / QUIT buttons. Everything behind them is the real
+3D bedroom: the player asleep on the bed in a messy room, with the camera drifting slowly. The other
+pictures in that folder (bursts, papers, halftone, press_enter) are no longer used.
+
+The sleeping player is Models/player_placeholder.glb, a stand-in until the real player model exists
+(see world/Sleeper.kt: PLAYER_MODEL). It is a third-party character model, so replace it before any
+public release.
+
+Framing the shot: run with -Dtitle.noUi=true -Dtitle.eye=x,y,z -Dtitle.target=x,y,z.
+
+---
+
+# cssurvival (template notes)
 
 This is the readme for cssurvival, try to keep it up to date with any information future-you will wish past-you
 remembered to write down

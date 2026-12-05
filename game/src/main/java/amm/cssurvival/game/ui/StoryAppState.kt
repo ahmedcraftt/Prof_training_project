@@ -79,7 +79,7 @@ class StoryAppState(
 
         val onPick: (Int) -> Unit = { idx ->
             when (node.type) {
-                NodeType.CHOICE -> runner.choose(idx)
+                NodeType.CHOICE -> pickChoice(node, idx)
                 NodeType.ENDING -> {
                     stats.reset()
                     runner.restart()
@@ -93,6 +93,19 @@ class StoryAppState(
         if (node.type == NodeType.WAIT) {
             dialogView.setFooter("Snoozing... %.1fs left".format(runner.secondsLeft))
         }
+    }
+
+    private fun pickChoice(node: StoryNode, index: Int) {
+        val choice = node.choices.getOrNull(index) ?: return
+        stats.applyDelta(choice.minutes, choice.composure, choice.quality)
+        val launch = choice.launch
+        if (launch != null) onLaunchMinigame(launch) else runner.choose(index)
+    }
+
+    /** One-button message screen, used to show minigame results. */
+    fun showMessage(title: String, body: String, buttonLabel: String, onContinue: () -> Unit) {
+        val header = "[${stats.formattedTime()} | Composure ${stats.composure}% | Quality ${stats.projectQuality}%]\n$title"
+        dialogView.show(header, body, listOf(buttonLabel)) { onContinue() }
     }
 
     private fun setupInput() {

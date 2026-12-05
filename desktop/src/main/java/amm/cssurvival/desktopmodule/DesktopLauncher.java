@@ -10,7 +10,7 @@ public class DesktopLauncher {
         Cssurvival game = new Cssurvival();
 
         AppSettings settings = new AppSettings(true);
-        settings.setTitle("CSSurvival - First Demo");
+        settings.setTitle(Cssurvival.GAME_TITLE);
         settings.setResolution(1280, 720);
         settings.setVSync(true);
 

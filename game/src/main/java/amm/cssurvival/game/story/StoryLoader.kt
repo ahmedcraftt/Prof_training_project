@@ -21,7 +21,9 @@ object StoryLoader {
         require(story.start in story.nodes) { "Start node '${story.start}' does not exist" }
         story.nodes.forEach { (id, node) ->
             node.choices.forEach {
-                require(it.goto in story.nodes) { "Node '$id': choice '${it.label}' points to missing node '${it.goto}'" }
+                require(it.launch != null || it.goto in story.nodes) {
+                    "Node '$id': choice '${it.label}' points to missing node '${it.goto}'"
+                }
             }
             if (node.type == NodeType.WAIT) {
                 val next = node.next

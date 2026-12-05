@@ -59,25 +59,12 @@
     "poi_laptop": {
       "type": "choice",
       "title": "LAPTOP — LAST-MINUTE PATCH",
-      "text": "Three NullPointerExceptions stare back at you. How do you handle the build?",
+      "text": "The project builds on Tuesdays and every third full moon. You have 90 seconds of focus before this becomes a hostage situation.",
       "bg": "#102027",
       "choices": [
-        { "label": "Properly fix the bugs (+20% Quality, +15m, -5% Composure)", "goto": "laptop_fixed" },
-        { "label": "Wrap everything in try/catch (+5% Quality, +5m)", "goto": "laptop_hacked" },
+        { "label": "Open the project (90s deadline)", "launch": "laptop" },
         { "label": "Step away from the laptop", "goto": "wake_bedroom" }
       ]
-    },
-    "laptop_fixed": {
-      "type": "minigame",
-      "title": "BUILD GREEN",
-      "text": "Tests pass! Your code actually compiles cleanly.",
-      "minigame": "bedroom_roam"
-    },
-    "laptop_hacked": {
-      "type": "minigame",
-      "title": "IT COMPILES (BARELY)",
-      "text": "Empty catch blocks everywhere. Pray the TA doesn't look at line 42.",
-      "minigame": "bedroom_roam"
     },
     "poi_closet": {
       "type": "choice",
@@ -85,8 +72,8 @@
       "text": "You need something presentable for the project discussion.",
       "bg": "#231A12",
       "choices": [
-        { "label": "Ironed shirt & clean jeans (+10% Composure, +10m)", "goto": "closet_sharp" },
-        { "label": "Grab nearest hoodie (+2m, -5% Composure)", "goto": "closet_rush" },
+        { "label": "Ironed shirt & clean jeans (+10% Composure, +10m)", "goto": "closet_sharp", "minutes": 10, "composure": 10 },
+        { "label": "Grab nearest hoodie (+2m, -5% Composure)", "goto": "closet_rush", "minutes": 2, "composure": -5 },
         { "label": "Back to room", "goto": "wake_bedroom" }
       ]
     },
@@ -108,7 +95,7 @@
       "text": "Two bonus questions remain unsubmitted. Might earn goodwill with the TA.",
       "bg": "#222012",
       "choices": [
-        { "label": "Speed-solve the bonus sheet (+20m, -10% Composure)", "goto": "notebook_done" },
+        { "label": "Speed-solve the bonus sheet (+20m, -10% Composure)", "goto": "notebook_done", "minutes": 20, "composure": -10 },
         { "label": "Leave it for later", "goto": "wake_bedroom" }
       ]
     },
@@ -124,14 +111,14 @@
       "text": "Ready to step outside and catch a microbus to campus?",
       "bg": "#122218",
       "choices": [
-        { "label": "Leave apartment (Start Scene 2: Microbus)", "goto": "scene2_microbus" },
+        { "label": "Leave the apartment (Scene 2: Microbus)", "launch": "microbus" },
         { "label": "Wait, go back inside", "goto": "wake_bedroom" }
       ]
     },
-    "scene2_microbus": {
+    "scene3_campus": {
       "type": "ending",
-      "title": "SCENE 2 — THE MICROBUS STOP",
-      "text": "You step out into the street. Time to spot the right microbus and throw the right hand sign! (Scene 2 next!)",
+      "title": "SCENE 3 — THE CAMPUS",
+      "text": "You hop off the microbus and the campus stretches out in front of you. Sprint, dodge, survive... (Scene 3 is next!)",
       "bg": "#16212B",
       "choices": [
         { "label": "Restart Demo", "goto": "alarm_1" }

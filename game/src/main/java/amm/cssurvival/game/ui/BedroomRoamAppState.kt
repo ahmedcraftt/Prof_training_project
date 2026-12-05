@@ -1,9 +1,11 @@
 package amm.cssurvival.game.ui
 
+import amm.cssurvival.game.Cssurvival
 import amm.cssurvival.game.state.PlayerStats
+import amm.cssurvival.game.world.WorldCollision
 import com.jme3.app.Application
-import com.jme3.app.SimpleApplication
 import com.jme3.app.state.BaseAppState
+import com.jme3.bounding.BoundingBox
 import com.jme3.collision.CollisionResults
 import com.jme3.font.BitmapFont
 import com.jme3.font.BitmapText
@@ -14,6 +16,8 @@ import com.jme3.input.controls.KeyTrigger
 import com.jme3.input.controls.MouseButtonTrigger
 import com.jme3.material.Material
 import com.jme3.math.ColorRGBA
+import com.jme3.math.FastMath
+import com.jme3.math.Quaternion
 import com.jme3.math.Ray
 import com.jme3.math.Vector2f
 import com.jme3.math.Vector3f
@@ -29,24 +33,36 @@ enum class BedroomPoi(val id: String, val label: String) {
     DOOR("poi_door", "Door: Head to Microbus")
 }
 
+/** How close (metres from your eyes) you must be to use something. */
+private const val REACH = 3.0f
+private const val DEFAULT_PROMPT = "Walk up to the Laptop, Closet, Notebook or Door and click / press E (or keys 1-4)"
+
+private val HOVER_SCALE = Vector3f(1.08f, 1.08f, 1.08f)
+
 class BedroomRoamAppState(
     private val stats: PlayerStats,
     private val onSelectPoi: (BedroomPoi) -> Unit
 ) : BaseAppState() {
 
-    private lateinit var app: SimpleApplication
-    private val roomNode = Node("BedroomScene")
+    private lateinit var app: Cssurvival
+    private lateinit var world: WorldCollision
+
+    /** The room's furniture is built by the game at start-up (see BedroomFurniture). */
+    private lateinit var furniture: BedroomFurniture
     private val hudNode = Node("BedroomHud")
-    private val poiGeometries = mutableMapOf<Geometry, BedroomPoi>()
+    private val poiRoots get() = furniture.poiRoots
+
     private lateinit var hudText: BitmapText
     private lateinit var promptText: BitmapText
-    private var hoveredGeom: Geometry? = null
+    private lateinit var crosshair: BitmapText
+    private var inputLock = 0f
+    private var hovered: BedroomPoi? = null
     private var inputRegistered = false
 
     private val actionListener = ActionListener { name, isPressed, _ ->
-        if (!isPressed || !isEnabled) return@ActionListener
+        if (!isPressed || !isEnabled || inputLock > 0f) return@ActionListener
         when (name) {
-            "poi_click" -> pickPoiAt(app.inputManager.cursorPosition)?.let { onSelectPoi(it) }
+            "poi_click", "poi_use" -> pickPoiAt(aimPoint())?.let { onSelectPoi(it) }
             "poi_1" -> onSelectPoi(BedroomPoi.LAPTOP)
             "poi_2" -> onSelectPoi(BedroomPoi.CLOSET)
             "poi_3" -> onSelectPoi(BedroomPoi.NOTEBOOK)
@@ -55,49 +71,71 @@ class BedroomRoamAppState(
     }
 
     override fun initialize(application: Application) {
-        app = application as SimpleApplication
-        app.flyByCamera?.isEnabled = false
-        app.inputManager.isCursorVisible = true
-
+        app = application as Cssurvival
+        world = app.worldCollision
+        furniture = app.furniture
         app.viewPort.backgroundColor = ColorRGBA(0.11f, 0.12f, 0.18f, 1f)
-        app.camera.location = Vector3f(0f, 1.6f, 3f)
-        app.camera.lookAt(Vector3f(0f, 1.6f, 0f), Vector3f.UNIT_Y)
 
-        buildBedroomPois()
         buildHud(app.assetManager.loadFont("Interface/Fonts/Default.fnt"))
         setupInput()
 
-        app.rootNode.attachChild(roomNode)
         app.guiNode.attachChild(hudNode)
-
-        app.inputManager.isCursorVisible = true
         applyVisibility(isEnabled)
     }
 
-    private fun buildBedroomPois() {
-        createPoi("Laptop", Vector3f(-3.2f, 1.0f, 0.5f), Vector3f(1.1f, 0.25f, 0.8f), ColorRGBA.Cyan, BedroomPoi.LAPTOP)
-        createPoi("Closet", Vector3f(-1.1f, 1.2f, -1.8f), Vector3f(1.2f, 1.4f, 0.7f), ColorRGBA.Orange, BedroomPoi.CLOSET)
-        createPoi("Notebook", Vector3f(1.2f, 0.8f, 1.0f), Vector3f(0.8f, 0.15f, 1.0f), ColorRGBA.Yellow, BedroomPoi.NOTEBOOK)
-        createPoi("Door", Vector3f(3.4f, 1.3f, -1.2f), Vector3f(0.5f, 1.5f, 1.2f), ColorRGBA.Green, BedroomPoi.DOOR)
+    // ------------------------------------------------------------------ picking
+
+    /** Mouse position when the cursor is free, screen centre (the crosshair) while looking around. */
+    private fun aimPoint(): Vector2f =
+        if (app.inputManager.isCursorVisible) app.inputManager.cursorPosition
+        else Vector2f(app.camera.width / 2f, app.camera.height / 2f)
+
+    /** The point of interest under [cursor], if it is within reach and nothing solid is in the way. */
+    private fun pickPoiAt(cursor: Vector2f): BedroomPoi? {
+        val near = app.camera.getWorldCoordinates(cursor, 0f)
+        val far = app.camera.getWorldCoordinates(cursor, 1f)
+        val dir = far.subtract(near).normalizeLocal()
+
+        val results = CollisionResults()
+        furniture.node.collideWith(Ray(near, dir).apply { limit = REACH }, results)
+
+        for (i in 0 until results.size()) {
+            val hit = results.getCollision(i)
+            if (hit.distance > REACH) break
+            val poi = furniture.poiOf(hit.geometry) ?: continue
+            // A wall or the bed between you and the prop blocks it. The prop's own collider sits
+            // exactly where the prop is, so allow a little slack.
+            val blocker = world.raycast(near, dir, hit.distance)
+            if (blocker != null && blocker.distance < hit.distance - 0.15f && !isOwnCollider(blocker.point, poi)) {
+                return null
+            }
+            return poi
+        }
+        return null
     }
 
-    private fun createPoi(
-        name: String,
-        pos: Vector3f,
-        halfExtents: Vector3f,
-        color: ColorRGBA,
-        poi: BedroomPoi
-    ) {
-        val mat = Material(app.assetManager, "Common/MatDefs/Misc/Unshaded.j3md").apply {
-            setColor("Color", color)
-        }
-        val geom = Geometry(name, Box(halfExtents.x, halfExtents.y, halfExtents.z)).apply {
-            material = mat
-            localTranslation = pos
-        }
-        roomNode.attachChild(geom)
-        poiGeometries[geom] = poi
+    private fun isOwnCollider(point: Vector3f, poi: BedroomPoi): Boolean {
+        val root = poiRoots[poi] ?: return false
+        val bounds = root.worldBound as? BoundingBox ?: return false
+        return bounds.intersects(point)
     }
+
+    private fun updateHover() {
+        val poi = pickPoiAt(aimPoint())
+        if (poi == hovered) return
+        hovered?.let { poiRoots[it]?.localScale = Vector3f.UNIT_XYZ }
+        poi?.let { poiRoots[it]?.localScale = HOVER_SCALE }
+        hovered = poi
+        promptText.text = poi?.let { "[E / Click]  ${it.label}" } ?: DEFAULT_PROMPT
+    }
+
+    private fun clearHover() {
+        hovered?.let { poiRoots[it]?.localScale = Vector3f.UNIT_XYZ }
+        hovered = null
+        if (::promptText.isInitialized) promptText.text = DEFAULT_PROMPT
+    }
+
+    // ------------------------------------------------------------------ HUD + input
 
     private fun buildHud(font: BitmapFont) {
         val h = app.camera.height.toFloat()
@@ -110,8 +148,15 @@ class BedroomRoamAppState(
             setSize(22f)
             color = ColorRGBA(1f, 0.85f, 0.35f, 1f)
             setLocalTranslation(24f, 54f, 1f)
-            text = "Click or tap Laptop, Closet, Notebook, or Door (or press 1-4)"
+            text = DEFAULT_PROMPT
         }
+        crosshair = BitmapText(font).apply {
+            setSize(28f)
+            color = ColorRGBA.White
+            text = "+"
+            setLocalTranslation(app.camera.width / 2f - 8f, h / 2f + 12f, 1f)
+        }
+        hudNode.attachChild(crosshair)
         hudNode.attachChild(hudText)
         hudNode.attachChild(promptText)
         refreshHud()
@@ -123,39 +168,7 @@ class BedroomRoamAppState(
     }
 
     private fun applyVisibility(visible: Boolean) {
-        val hint = if (visible) Spatial.CullHint.Inherit else Spatial.CullHint.Always
-        roomNode.cullHint = hint
-        hudNode.cullHint = hint
-    }
-
-    private fun pickPoiAt(cursor: Vector2f): BedroomPoi? {
-        val near = app.camera.getWorldCoordinates(cursor, 0f)
-        val far = app.camera.getWorldCoordinates(cursor, 1f)
-        val dir = far.subtract(near).normalizeLocal()
-        val ray = Ray(near, dir)
-
-        val results = CollisionResults()
-        roomNode.collideWith(ray, results)
-        for (i in 0 until results.size()) {
-            val hitGeom = results.getCollision(i).geometry
-            poiGeometries[hitGeom]?.let { return it }
-        }
-        return null
-    }
-
-    private fun updateHover() {
-        val hit = pickPoiAt(app.inputManager.cursorPosition)?.let { poi ->
-            poiGeometries.entries.firstOrNull { it.value == poi }?.key
-        }
-        if (hit != hoveredGeom) {
-            hoveredGeom?.localScale = Vector3f.UNIT_XYZ
-            hit?.localScale = Vector3f(1.1f, 1.1f, 1.1f)
-            hoveredGeom = hit
-            if (::promptText.isInitialized) {
-                promptText.text = hit?.let { poiGeometries[it]?.label }
-                    ?: "Click or tap Laptop, Closet, Notebook, or Door (or press 1-4)"
-            }
-        }
+        hudNode.cullHint = if (visible) Spatial.CullHint.Inherit else Spatial.CullHint.Always
     }
 
     private fun setupInput() {
@@ -165,26 +178,26 @@ class BedroomRoamAppState(
         input.addMapping("poi_2", KeyTrigger(KeyInput.KEY_2))
         input.addMapping("poi_3", KeyTrigger(KeyInput.KEY_3))
         input.addMapping("poi_4", KeyTrigger(KeyInput.KEY_4))
+        input.addMapping("poi_use", KeyTrigger(KeyInput.KEY_E))
 
-        input.addListener(actionListener, "poi_click", "poi_1", "poi_2", "poi_3", "poi_4")
+        input.addListener(actionListener, "poi_click", "poi_use", "poi_1", "poi_2", "poi_3", "poi_4")
         inputRegistered = true
     }
 
     override fun update(tpf: Float) {
+        if (inputLock > 0f) inputLock -= tpf
+        crosshair.cullHint = if (app.inputManager.isCursorVisible) Spatial.CullHint.Always else Spatial.CullHint.Inherit
         updateHover()
         refreshHud()
     }
 
     override fun cleanup(application: Application) {
-        roomNode.removeFromParent()
         hudNode.removeFromParent()
         if (inputRegistered) {
             app.inputManager.removeListener(actionListener)
-            app.inputManager.deleteMapping("poi_click")
-            app.inputManager.deleteMapping("poi_1")
-            app.inputManager.deleteMapping("poi_2")
-            app.inputManager.deleteMapping("poi_3")
-            app.inputManager.deleteMapping("poi_4")
+            listOf("poi_click", "poi_1", "poi_2", "poi_3", "poi_4", "poi_use").forEach {
+                app.inputManager.deleteMapping(it)
+            }
             inputRegistered = false
         }
     }
@@ -192,9 +205,11 @@ class BedroomRoamAppState(
     override fun onEnable() {
         applyVisibility(true)
         refreshHud()
+        inputLock = 0.3f   // the click that brought us here must not also hit a point of interest
     }
 
     override fun onDisable() {
         applyVisibility(false)
+        clearHover()
     }
 }
