@@ -1,0 +1,27 @@
+// Map generator: OpenStreetMap export -> city tiles (.j3o), road graph and places for the game.
+// Run with:  ./gradlew :mapgen:run
+// Author: Abdelrahman Samy - https://abdelrahmansamy.com
+plugins {
+    id 'application'
+    alias(libs.plugins.kotlin.jvm)
+}
+
+dependencies {
+    implementation project(':game')              // shares the city file format + road math with the game
+    implementation libs.jmeDesktop               // AssetManager outside a running game
+    implementation libs.kotlinx.serialization.json
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+application {
+    mainClass = 'amm.cssurvival.mapgen.MapGenKt'
+    applicationDefaultJvmArgs = ['-Xmx4g']
+}
+
+tasks.named('run') {
+    // Config paths (osm file, output folder) are relative to the project root.
+    workingDir = rootProject.projectDir
+}
