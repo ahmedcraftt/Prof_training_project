@@ -1,7 +1,6 @@
 # مشروع Last Lecture
 
 A CS student's exam-day morning in Alexandria, made with jMonkeyEngine (Java + Kotlin).
-Author: Abdelrahman Samy - https://abdelrahmansamy.com
 
 Flow: start screen -> alarm -> bedroom -> microbus stop (3D minigame) -> microbus ride through the city -> campus.
 
